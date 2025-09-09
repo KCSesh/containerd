@@ -558,7 +558,12 @@ func (r dockerFetcher) open(ctx context.Context, req *request, mediatype string,
 							}
 							body = nresp.Body
 						}
-						_, err := io.Copy(writers[i], io.LimitReader(body, chunkSize))
+						// Calculate bytes to read for this chunk
+						bytesToRead := chunkSize
+						if i*chunkSize + chunkSize > remaining {
+							bytesToRead = remaining - i*chunkSize
+						}
+						_, err := io.Copy(writers[i], io.LimitReader(body, bytesToRead))
 						_ = body.Close()
 						_ = writers[i].CloseWithError(err)
 						if err != nil && err != io.EOF {
